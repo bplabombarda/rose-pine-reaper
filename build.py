@@ -159,7 +159,9 @@ def remap_theme(text, pal, name):
         key, sep, value = body.partition("=")
         if body.startswith("["):
             section = body.strip("[]")
-        elif section == "color theme" and sep and "mode" not in key and re.fullmatch(r"-?\d+", value):
+        # "mode" and "dm" keys hold draw modes (blend/opacity), not colours.
+        elif (section == "color theme" and sep and "mode" not in key
+              and not re.search(r"dm\d*$", key) and re.fullmatch(r"-?\d+", value)):
             v = int(value)
             role = OVERRIDES.get(key)
             rgb = pal[role] if role else map_color(from_bgr(v), pal)

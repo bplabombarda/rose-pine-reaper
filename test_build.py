@@ -1,4 +1,5 @@
 import io
+import tempfile
 import unittest
 import zipfile
 from pathlib import Path
@@ -85,6 +86,8 @@ col_mi_label=2894892
 col_mi_bg=9013633
 playcursor_color=5425391
 timesel_drawmode=135424
+col_gridlines2dm=180224
+midi_griddm1=138752
 col_nodarkmodemiscwnd=1
 [REAPER]
 lb_font=F5FF
@@ -119,6 +122,8 @@ class ThemeFileTest(unittest.TestCase):
     def test_non_colour_keys_untouched(self):
         for out in self.out.values():
             self.assertEqual(out["timesel_drawmode"], "135424")
+            self.assertEqual(out["col_gridlines2dm"], "180224")
+            self.assertEqual(out["midi_griddm1"], "138752")
             self.assertEqual(out["col_nodarkmodemiscwnd"], "1")
             self.assertEqual(out["lb_font"], "F5FF")
             self.assertEqual(out["ui_img"], "Default_7.0_x")
@@ -200,7 +205,9 @@ STOCK = build.find_default_theme()
 class BuildTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.zips = build.build(STOCK)
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.zips = build.build(STOCK, tmp.name)
 
     def test_zip_layout(self):
         with zipfile.ZipFile(STOCK) as z:
