@@ -149,6 +149,8 @@ set tcp.custom.indentInfill.color [0 0 0 0 51 51 51]
 set tcp.pan.label.color * textBrightnessMult{0} tcpMainSecColBrightness{0}<150 [220 220 220] [38 38 38]
 set tcp.custom.tcpDiv.color  * Scale [0 0 0 0 0 0 0 tcpDivOpacity{0}]
 set tcp.custom.sectionMain.color ?visSections [0 0 0 0 50 50 255 100] [0]
+set tcp.custom.tcpSelBox.color + * / selectStrength{0} 100 [0 0 0 0 0 0 0 255] [0 0 0 0 255 255 255]
+\t\t* selectColRatio [255 255 255]
 tcp_heights 4 25 54 64
 """
 
@@ -159,13 +161,20 @@ class RtconfigTest(unittest.TestCase):
             pal = build.PALETTES[name]
             src, out = SAMPLE_RTCONFIG.splitlines(), build.remap_rtconfig(SAMPLE_RTCONFIG, pal).splitlines()
             changed = {i for i, (a, b) in enumerate(zip(src, out)) if a != b}
-            self.assertEqual(changed, {0, 1, 2, 3, 4, 5}, name)
+            self.assertEqual(changed, {0, 1, 2, 3, 4, 5, 8, 9}, name)
             self.assertTrue(out[0].startswith("tcp_vol_zeroline FF"))  # alpha kept
 
     def test_label_literals_not_reversed(self):
         out = build.remap_rtconfig(SAMPLE_RTCONFIG, DAWN).splitlines()[5]
         light, dark = [tuple(map(int, s.split())) for s in out.split("[")[1:] for s in [s.split("]")[0]]]
         self.assertGreater(build.lum(light), build.lum(dark))
+
+    def test_selection_ratio_matches_overlay(self):
+        for pal in (MAIN, MOON, DAWN):
+            out = build.remap_rtconfig(SAMPLE_RTCONFIG, pal).splitlines()
+            overlay = out[8].split("[")[-1].split("]")[0].split()[4:7]
+            ratio = out[9].split("[")[1].split("]")[0].split()
+            self.assertEqual(ratio, overlay)
 
     def test_background_triplet(self):
         out = build.remap_rtconfig(SAMPLE_RTCONFIG, MAIN).splitlines()

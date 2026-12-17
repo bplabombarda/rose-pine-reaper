@@ -177,6 +177,8 @@ ZEROLINE = re.compile(r"^(\s*\w+_zeroline\s+)([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0
 BG_PARAM = re.compile(r"^(define_parameter\s+(\w+(?:BgCol|StatusCol))([RGB])\s+'[^']*'\s+)(\d+)")
 COLOR_SET = re.compile(r"^\s*set\s+\S+\.color")
 LITERAL = re.compile(r"\[([\d\s]+)\]")
+# The TCP/MCP label brightness tests blend in the selection overlay colour; keep it in step with *SelBox.color.
+SELECT_RATIO = re.compile(r"^\s*\*\s*selectColRatio\s*\[")
 
 
 def remap_literal(match, pal, absolute):
@@ -210,6 +212,8 @@ def remap_rtconfig(text, pal):
             # labels chosen by a background-brightness test must keep their light/dark sense
             absolute = "Brightness" in line
             line = LITERAL.sub(lambda lm: remap_literal(lm, pal, absolute), line)
+        elif SELECT_RATIO.match(line):
+            line = LITERAL.sub(lambda lm: remap_literal(lm, pal, False), line)
         out.append(line)
     return "".join(out)
 
