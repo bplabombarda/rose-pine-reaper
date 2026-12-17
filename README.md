@@ -3,8 +3,6 @@
     <h2 align="center">Rosé Pine for REAPER</h2>
 </p>
 
-<p align="center">All natural pine, faux fur and a bit of soho vibes for the classy minimalist</p>
-
 ## Usage
 
 1. Download a theme from the [latest release](https://github.com/bplabombarda/rose-pine-reaper/releases/latest):
@@ -29,10 +27,6 @@ The themes are recoloured versions of REAPER's Default 7 theme, so they keep its
 ### Rosé Pine Dawn
 
 ![Rosé Pine Dawn REAPER theme](screenshots/rose-pine-dawn.png)
-
-## Thanks to
-
-- [Cockos](https://www.reaper.fm) for REAPER and its Default 7 theme
 
 ## Contributing
 
