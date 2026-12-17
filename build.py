@@ -139,7 +139,9 @@ def map_color(rgb, pal, absolute=False):
     h, l, s = hls(accent)
     shade = 0.6 * (hls(rgb)[1] - 0.42)
     if lum(pal["base"]) > 128 and not absolute:
-        shade = -shade
+        # judge by perceived brightness too: pure yellow has HLS lightness 0.5 yet reads as very bright
+        # (and push harder, so glyphs drawn bright for dark buttons reach text contrast on light ones)
+        shade = -1.0 * (max(hls(rgb)[1], lum(rgb) / 255) - 0.42)
     l = min(1.0, max(0.0, l + shade))
     return tuple(round(c * 255) for c in colorsys.hls_to_rgb(h, l, s))
 

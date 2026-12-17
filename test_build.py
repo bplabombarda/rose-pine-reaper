@@ -65,8 +65,11 @@ class MappingTest(unittest.TestCase):
 
     def test_hue_nearest_accent(self):
         def closest(rgb, pal):
-            return min(("love", "gold", "rose", "pine", "foam", "iris"),
-                       key=lambda a: sum((x - y) ** 2 for x, y in zip(rgb, pal[a])))
+            # by hue: lightness shifts on purpose (light variants darken bright glyphs)
+            def gap(a):
+                d = abs(build.hue(rgb) - build.hue(pal[a]))
+                return min(d, 1 - d)
+            return min(("love", "gold", "rose", "pine", "foam", "iris"), key=gap)
 
         self.assertEqual(closest(build.map_color((200, 20, 60), MAIN), MAIN), "love")  # record red
         self.assertEqual(closest(build.map_color((16, 192, 144), MAIN), MAIN), "foam")  # active teal
