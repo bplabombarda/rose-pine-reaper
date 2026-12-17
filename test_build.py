@@ -36,6 +36,11 @@ class PaletteTest(unittest.TestCase):
 
 
 class MappingTest(unittest.TestCase):
+    def test_bright_accent_glyphs_darken_in_light_variants(self):
+        bright_red = (255, 80, 100)  # Default 7's mute glyph, drawn bright for dark buttons
+        self.assertGreater(build.lum(build.map_color(bright_red, MAIN)), build.lum(MAIN["love"]))
+        self.assertLess(build.lum(build.map_color(bright_red, DAWN)), build.lum(DAWN["love"]))
+
     def test_neutrals_monotonic(self):
         greys = [(g, g, g) for g in range(0, 256, 5)]
         for pal, rising in ((MAIN, True), (MOON, True), (DAWN, False)):
@@ -175,6 +180,19 @@ class RtconfigTest(unittest.TestCase):
             overlay = out[8].split("[")[-1].split("]")[0].split()[4:7]
             ratio = out[9].split("[")[1].split("]")[0].split()
             self.assertEqual(ratio, overlay)
+
+    def test_text_multiplier_is_not_a_brightness_test(self):
+        line = "set trans.sel.color * textBrightnessMult{0} [160 160 160]\n"
+        rgb = tuple(map(int, build.remap_rtconfig(line, DAWN).split("[")[1].split("]")[0].split()))
+        self.assertLess(build.lum(rgb), 128)  # follows Dawn's reversal: dark text on the light transport
+
+    def test_track_text_darkened_only_for_light_variants(self):
+        line = ("set cColorTextOnDark cColorBrightness{0}<85 + [100 100 100] * 2 "
+                "[trackcolor_r trackcolor_g trackcolor_b] [trackcolor_r trackcolor_g trackcolor_b]\n")
+        self.assertEqual(build.remap_rtconfig(line, MAIN), line)
+        out = build.remap_rtconfig(line, DAWN)
+        self.assertIn("cColorBrightness{0}>130 * 0.5", out)
+        self.assertTrue(out.endswith("\n"))
 
     def test_background_triplet(self):
         out = build.remap_rtconfig(SAMPLE_RTCONFIG, MAIN).splitlines()

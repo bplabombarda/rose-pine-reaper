@@ -134,10 +134,13 @@ def map_color(rgb, pal, absolute=False):
     weight = min(1.0, (c - CHROMA_MIN) / (CHROMA_FULL - CHROMA_MIN))
     if weight < 1.0:
         return mix(neutral, accent, weight)
-    # keep part of the source's light/dark shading so gradients and hover states stay distinct
+    # keep part of the source's light/dark shading so gradients and hover states stay distinct;
+    # light variants flip it like their neutrals, so glyphs drawn bright for dark buttons turn dark
     h, l, s = hls(accent)
-    src_l = hls(rgb)[1]
-    l = min(1.0, max(0.0, l + 0.6 * (src_l - 0.42)))
+    shade = 0.6 * (hls(rgb)[1] - 0.42)
+    if lum(pal["base"]) > 128 and not absolute:
+        shade = -shade
+    l = min(1.0, max(0.0, l + shade))
     return tuple(round(c * 255) for c in colorsys.hls_to_rgb(h, l, s))
 
 
@@ -179,6 +182,12 @@ COLOR_SET = re.compile(r"^\s*set\s+\S+\.color")
 LITERAL = re.compile(r"\[([\d\s]+)\]")
 # The TCP/MCP label brightness tests blend in the selection overlay colour; keep it in step with *SelBox.color.
 SELECT_RATIO = re.compile(r"^\s*\*\s*selectColRatio\s*\[")
+# A label picked by comparing a background brightness keeps its light/dark sense (not mere textBrightnessMult).
+BRIGHTNESS_TEST = re.compile(r"Brightness\{0\}\s*[<>]")
+# Default 7 lightens dark track colours for labels on its dark name fields; light variants darken bright ones.
+TRACK_TEXT = re.compile(r"^set cColorTextOnDark\b")
+TRACK_TEXT_ON_LIGHT = ("set cColorTextOnDark\t\t\t\t\t\t\tcColorBrightness{0}>130 * 0.5 "
+                       "[trackcolor_r trackcolor_g trackcolor_b] [trackcolor_r trackcolor_g trackcolor_b]")
 
 
 def remap_literal(match, pal, absolute):
@@ -209,9 +218,10 @@ def remap_rtconfig(text, pal):
         elif m := BG_PARAM.match(line):
             line = m.group(1) + str(mapped[m.group(2)][m.group(3)]) + line[m.end():]
         elif COLOR_SET.match(line) and "visSections" not in line:
-            # labels chosen by a background-brightness test must keep their light/dark sense
-            absolute = "Brightness" in line
+            absolute = bool(BRIGHTNESS_TEST.search(line))
             line = LITERAL.sub(lambda lm: remap_literal(lm, pal, absolute), line)
+        elif TRACK_TEXT.match(line) and lum(pal["base"]) > 128:
+            line = TRACK_TEXT_ON_LIGHT + line[len(line.rstrip("\r\n")):]
         elif SELECT_RATIO.match(line):
             line = LITERAL.sub(lambda lm: remap_literal(lm, pal, False), line)
         out.append(line)
