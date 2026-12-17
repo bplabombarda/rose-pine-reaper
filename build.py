@@ -4,10 +4,12 @@
 Usage: python build.py [path/to/Default_7.0.ReaperThemeZip]
 """
 import colorsys
+import io
 import os
 import re
 import sys
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 from PIL import Image
@@ -96,8 +98,16 @@ def map_neutral(level, colours):
     return colours[-1]
 
 
+def hls(rgb):
+    return colorsys.rgb_to_hls(*(c / 255 for c in rgb))
+
+
 def hue(rgb):
-    return colorsys.rgb_to_hls(*(c / 255 for c in rgb))[0]
+    return hls(rgb)[0]
+
+
+def chroma(rgb):
+    return (max(rgb) - min(rgb)) / 255
 
 
 def nearest_accent(rgb, pal):
@@ -117,16 +127,16 @@ def map_color(rgb, pal, absolute=False):
     if absolute:
         colours = sorted(colours, key=lum)
     neutral = map_neutral(lum(rgb), colours)
-    chroma = (max(rgb) - min(rgb)) / 255
-    if chroma < CHROMA_MIN:
+    c = chroma(rgb)
+    if c < CHROMA_MIN:
         return neutral
     accent = pal[nearest_accent(rgb, pal)]
-    weight = min(1.0, (chroma - CHROMA_MIN) / (CHROMA_FULL - CHROMA_MIN))
+    weight = min(1.0, (c - CHROMA_MIN) / (CHROMA_FULL - CHROMA_MIN))
     if weight < 1.0:
         return mix(neutral, accent, weight)
     # keep part of the source's light/dark shading so gradients and hover states stay distinct
-    h, l, s = colorsys.rgb_to_hls(*(c / 255 for c in accent))
-    src_l = colorsys.rgb_to_hls(*(c / 255 for c in rgb))[1]
+    h, l, s = hls(accent)
+    src_l = hls(rgb)[1]
     l = min(1.0, max(0.0, l + 0.6 * (src_l - 0.42)))
     return tuple(round(c * 255) for c in colorsys.hls_to_rgb(h, l, s))
 
@@ -202,21 +212,14 @@ def remap_rtconfig(text, pal):
     return "".join(out)
 
 
-def chroma(rgb):
-    return (max(rgb) - min(rgb)) / 255
-
-
 def glyph_colour(data, pal, on_accent):
     """Colour for light glyphs in an image dominated by one accent (e.g. a play button), else None."""
     visible = [px[:3] for px in data if len(px) == 3 or px[3]]
     accented = [rgb for rgb in visible if chroma(rgb) >= CHROMA_FULL and rgb not in MARKERS]
     if not visible or len(accented) < 0.15 * len(visible):
         return None
-    counts = {}
-    for rgb in accented:
-        a = nearest_accent(rgb, pal)
-        counts[a] = counts.get(a, 0) + 1
-    return pal[on_accent[max(counts, key=counts.get)]]
+    top = Counter(nearest_accent(rgb, pal) for rgb in accented).most_common(1)[0][0]
+    return pal[on_accent[top]]
 
 
 def recolour(im, pal, cache, on_accent=None):
@@ -257,15 +260,16 @@ def find_default_theme():
     return next((p for p in search_paths() if p.is_file()), None)
 
 
+REPRODUCIBLE_ZIP_DATE = (1980, 1, 1, 0, 0, 0)
+
+
 def write(z, name, data):
-    info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))  # fixed date: reproducible zips
+    info = zipfile.ZipInfo(name, date_time=REPRODUCIBLE_ZIP_DATE)
     info.compress_type = zipfile.ZIP_DEFLATED
     z.writestr(info, data)
 
 
 def build(stock, out_dir="dist"):
-    import io
-
     Path(out_dir).mkdir(exist_ok=True)
     with zipfile.ZipFile(stock) as src:
         theme_entry = next(n for n in src.namelist() if n.endswith(".ReaperTheme"))
@@ -279,10 +283,10 @@ def build(stock, out_dir="dist"):
                 for entry in sorted(src.namelist()):
                     if entry.endswith("/"):
                         continue
-                    data = src.read(entry)
                     if entry == theme_entry:
                         write(z, f"{name}.ReaperTheme", remap_theme(theme_text, pal, name).encode("latin-1"))
                         continue
+                    data = src.read(entry)
                     rel = entry.split("/", 1)[1] if entry.startswith(folder + "/") else entry
                     if rel == "rtconfig.txt":
                         data = remap_rtconfig(data.decode("latin-1"), pal).encode("latin-1")
