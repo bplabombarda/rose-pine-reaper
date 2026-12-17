@@ -1,4 +1,5 @@
 import io
+import os
 import tempfile
 import unittest
 import zipfile
@@ -228,7 +229,8 @@ class ImageTest(unittest.TestCase):
         self.assertNotEqual(plain.getpixel((0, 0))[:3], MAIN["surface"])  # no accent: normal mapping
 
 
-STOCK = build.find_default_theme()
+# CI points this at a pinned download; set but missing fails the build tests instead of skipping them.
+STOCK = os.environ.get("REAPER_DEFAULT_THEME") or build.find_default_theme()
 
 
 @unittest.skipUnless(STOCK, "REAPER Default_7.0.ReaperThemeZip not found")

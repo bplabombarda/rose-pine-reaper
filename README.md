@@ -7,7 +7,7 @@
 
 ## Usage
 
-1. Download a theme from [`dist/`](dist):
+1. Download a theme from the [latest release](https://github.com/bplabombarda/rose-pine-reaper/releases/latest):
    - `Default_7.0_rose-pine.ReaperThemeZip`: Rosé Pine
    - `Default_7.0_rose-pine-moon.ReaperThemeZip`: Rosé Pine Moon
    - `Default_7.0_rose-pine-dawn.ReaperThemeZip`: Rosé Pine Dawn
@@ -45,6 +45,17 @@ python build.py /path/to/Default_7.0.ReaperThemeZip
 python -m unittest test_build
 ```
 
+### Releasing
+
+Push a tag starting with `v` to publish a release:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The [release workflow](.github/workflows/release.yml) downloads a pinned REAPER build, checks the checksum of its `Default_7.0.ReaperThemeZip`, runs the tests, builds the three themes and attaches them to a new GitHub release. To build from a newer Default 7, bump `REAPER_VERSION` and `DEFAULT_THEME_SHA256` in that workflow.
+
 ## License
 
-The build script is MIT licensed (see [LICENSE](LICENSE)). The generated themes in `dist/` are derived from REAPER's Default 7 theme, Copyright (C) 2015 and onward Cockos Inc, and are distributed under the [LGPL v2 or later](https://www.gnu.org/licenses/lgpl.html), the Default 7 theme's own license.
+The build script is MIT licensed (see [LICENSE](LICENSE)). The generated themes are derived from REAPER's Default 7 theme, Copyright (C) 2015 and onward Cockos Inc, and are distributed under the [LGPL v2 or later](https://www.gnu.org/licenses/lgpl.html), the Default 7 theme's own license.

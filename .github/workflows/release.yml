@@ -1,0 +1,58 @@
+name: release
+
+# Push a v* tag to build the themes and publish them as a GitHub release.
+# Run it by hand (Actions > release > Run workflow) for a dry run: it builds and
+# uploads the zips as a workflow artifact, without creating a release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # The REAPER build whose Default 7 theme the themes are generated from.
+  # To bump: change the version, then update the checksum to the new Default_7.0.ReaperThemeZip's.
+  REAPER_VERSION: "786"
+  DEFAULT_THEME_SHA256: 4af8097d4adb99c07d1ad19bd7038de3387847351dc2b280dfd3e311e7011a8a
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Fetch Default 7 from REAPER ${{ env.REAPER_VERSION }}
+        run: |
+          curl -fsSL -o reaper.tar.xz "https://www.reaper.fm/files/7.x/reaper${REAPER_VERSION}_linux_x86_64.tar.xz"
+          tar -xJf reaper.tar.xz --strip-components=4 \
+            reaper_linux_x86_64/REAPER/InstallData/ColorThemes/Default_7.0.ReaperThemeZip
+          echo "${DEFAULT_THEME_SHA256}  Default_7.0.ReaperThemeZip" | sha256sum -c -
+
+      - name: Test
+        run: python -m unittest test_build -v
+        env:
+          REAPER_DEFAULT_THEME: Default_7.0.ReaperThemeZip
+
+      - name: Build
+        run: python build.py Default_7.0.ReaperThemeZip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: themes
+          path: dist/*.ReaperThemeZip
+          if-no-files-found: error
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        run: gh release create "$GITHUB_REF_NAME" dist/*.ReaperThemeZip --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
