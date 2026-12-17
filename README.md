@@ -20,15 +20,15 @@ The themes are recoloured versions of REAPER's Default 7 theme, so they keep its
 
 ### Rosé Pine
 
-_Screenshots coming soon._
+![Rosé Pine REAPER theme](screenshots/rose-pine.png)
 
 ### Rosé Pine Moon
 
-_Screenshots coming soon._
+![Rosé Pine Moon REAPER theme](screenshots/rose-pine-moon.png)
 
 ### Rosé Pine Dawn
 
-_Screenshots coming soon._
+![Rosé Pine Dawn REAPER theme](screenshots/rose-pine-dawn.png)
 
 ## Thanks to
 
